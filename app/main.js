@@ -11,6 +11,8 @@ const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const CONFIG_FILE = path.join(APP_DIR, 'config.json');
 const PS = path.join(APP_DIR, 'scripts');
 const IS_WIN = process.platform === 'win32';
+const APP_ROOT = path.join(APP_DIR, '..');
+const LINUX_AUTOSTART = path.join(os.homedir(), '.config', 'autostart', 'pixel-desktop.desktop');
 
 const THEMES = [
   { id: 'a', file: 'krem-hangat.html', label: 'Krem Hangat' },
@@ -76,6 +78,53 @@ function writeData(data) {
   }
 }
 
+/* ---------------- autostart lintas OS ---------------- */
+function autostartEnabled() {
+  if (process.platform === 'linux') return fs.existsSync(LINUX_AUTOSTART);
+  try {
+    return app.getLoginItemSettings().openAtLogin;
+  } catch {
+    return false;
+  }
+}
+
+function setAutostart(on) {
+  if (process.platform === 'linux') {
+    try {
+      if (on) {
+        fs.mkdirSync(path.dirname(LINUX_AUTOSTART), { recursive: true });
+        fs.writeFileSync(LINUX_AUTOSTART, [
+          '[Desktop Entry]',
+          'Type=Application',
+          'Name=Pixel Desktop',
+          'Comment=Widget desktop pixel-retro',
+          'Exec="' + process.execPath + '" "' + APP_ROOT + '"',
+          'Terminal=false',
+          'X-GNOME-Autostart-enabled=true',
+          ''
+        ].join('\n'));
+      } else if (fs.existsSync(LINUX_AUTOSTART)) {
+        fs.unlinkSync(LINUX_AUTOSTART);
+      }
+    } catch (err) {
+      console.error('gagal mengatur autostart', err);
+    }
+    buildTrayMenu();
+    return;
+  }
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: on,
+      openAsHidden: true,
+      path: process.execPath,
+      args: [APP_ROOT]
+    });
+  } catch (err) {
+    console.error('gagal mengatur autostart', err);
+  }
+  buildTrayMenu();
+}
+
 /* ---------------- powershell helpers ---------------- */
 function ps(script, args = []) {
   if (!IS_WIN) return Promise.resolve(null);
@@ -95,51 +144,207 @@ function hwndOf(w) {
 }
 
 let bottomTimer = null;
+let wmctrlOk = null;
 function sendToBottom() {
-  if (!win || win.isDestroyed() || !IS_WIN) return;
-  clearTimeout(bottomTimer);
-  bottomTimer = setTimeout(() => ps('window-bottom.ps1', ['-Hwnd', hwndOf(win)]), 60);
+  if (!win || win.isDestroyed()) return;
+  if (IS_WIN) {
+    clearTimeout(bottomTimer);
+    bottomTimer = setTimeout(() => ps('window-bottom.ps1', ['-Hwnd', hwndOf(win)]), 60);
+    return;
+  }
+  // Linux: minta window manager menaruh jendela di bawah (butuh wmctrl, best effort).
+  // macOS: level jendela normal sudah membuat widget tertutup jendela lain.
+  if (process.platform === 'linux' && wmctrlOk !== false) {
+    execFile('wmctrl', ['-r', 'Pixel Desktop', '-b', 'add,below'], { windowsHide: true, timeout: 2000 }, (err) => {
+      wmctrlOk = !err;
+    });
+  }
 }
 
-/* ---------------- stats ---------------- */
-let nvidia = null; // null = belum dicek, false = tidak ada
+/* ---------------- statistik ---------------- */
 let tempFallback = null;
 let lastTempCheck = 0;
 let netIface = null;
 let pingCache = { value: null, at: 0 };
 
-function exec(cmd, args) {
+function exec(cmd, args, timeout = 4000) {
   return new Promise((resolve) => {
-    execFile(cmd, args, { windowsHide: true, timeout: 4000 }, (err, stdout) => resolve(err ? null : String(stdout)));
+    execFile(cmd, args, { windowsHide: true, timeout }, (err, stdout) => resolve(err ? null : String(stdout)));
   });
 }
 
-async function gpuStats() {
-  if (nvidia === null) {
+/* ---------------- GPU: NVIDIA / AMD / Intel / lain ---------------- */
+let gpuDetect = null;
+let nvidiaSmi = null;      // null = belum dicek
+let countersOk = null;     // null = belum dicek
+let counterCache = { value: null, at: 0 };
+let gpuTempCache = { value: null, at: 0 };
+
+function num(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function vendorOf(c) {
+  const s = [c && c.vendor, c && c.model, c && c.name].filter(Boolean).join(' ').toLowerCase();
+  if (/nvidia|geforce|quadro|tesla|\brtx\b|\bgtx\b/.test(s)) return 'nvidia';
+  if (/amd|radeon|\bati\b|firepro/.test(s)) return 'amd';
+  if (/intel|\barc\b|iris|uhd|hd graphics/.test(s)) return 'intel';
+  return 'lain';
+}
+
+// pilih adapter yang paling informatif: ada sensor, diskrit, VRAM besar
+function scoreController(c) {
+  let score = 0;
+  if (num(c.utilizationGpu) !== null) score += 6;
+  if (num(c.temperatureGpu) !== null) score += 3;
+  if (num(c.memoryTotal) > 0) score += 2;
+  if (vendorOf(c) !== 'intel') score += 2;
+  score += Math.min(3, (num(c.vram) || 0) / 8192);
+  return score;
+}
+
+async function hasNvidiaSmi() {
+  if (nvidiaSmi === null) {
     const list = await exec('nvidia-smi', ['-L']);
-    nvidia = !!(list && /GPU \d/.test(list));
+    nvidiaSmi = !!(list && /GPU \d/.test(list));
   }
-  if (nvidia) {
-    const out = await exec('nvidia-smi', [
-      '--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total',
-      '--format=csv,noheader,nounits'
-    ]);
-    if (out) {
-      const [usage, temp, used, total] = out.trim().split('\n')[0].split(',').map((v) => Number(v.trim()));
-      return { usage: Number.isFinite(usage) ? usage : null, temp: Number.isFinite(temp) ? temp : null, vram: { used, total } };
+  return nvidiaSmi;
+}
+
+async function detectGpu() {
+  if (gpuDetect) return gpuDetect;
+  let controllers = [];
+  try { controllers = (await si.graphics()).controllers || []; } catch {}
+  const primary = controllers.slice().sort((a, b) => scoreController(b) - scoreController(a))[0] || null;
+  const vendor = primary ? vendorOf(primary) : 'lain';
+  const name = primary ? (primary.model || primary.name || '') : '';
+  const vramMB = primary ? (num(primary.memoryTotal) || num(primary.vram) || 0) : 0;
+
+  let source = 'systeminformation';
+  if (await hasNvidiaSmi()) source = 'nvidia-smi';
+  else if (IS_WIN) source = 'windows-counters';
+  else if (process.platform === 'linux') source = 'sysfs';
+
+  gpuDetect = { primary, vendor, name, source, vramMB };
+  return gpuDetect;
+}
+
+async function gpuNvidia() {
+  const out = await exec('nvidia-smi', [
+    '--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total',
+    '--format=csv,noheader,nounits'
+  ], 5000);
+  if (!out) return null;
+  const [name, usage, temp, used, total] = out.trim().split('\n')[0].split(',').map((v) => v.trim());
+  return {
+    name,
+    vendor: 'nvidia',
+    source: 'nvidia-smi',
+    usage: num(usage),
+    temp: num(temp),
+    vram: num(used) !== null && num(total) ? { used: num(used), total: num(total) } : null
+  };
+}
+
+// Windows: performance counter GPU Engine berlaku untuk semua vendor (NVIDIA/AMD/Intel)
+async function gpuWindows() {
+  if (countersOk === false) return null;
+  const now = Date.now();
+  if (counterCache.value && now - counterCache.at < 4000) return counterCache.value;
+  const out = await exec('powershell.exe', [
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(PS, 'gpu-counters.ps1')
+  ], 8000);
+  const m = String(out || '').trim().match(/^([\d.]+),(\d+)$/);
+  if (!m) { countersOk = false; return null; }
+  countersOk = true;
+  const value = { usage: Math.round(Number(m[1])), memUsedMB: Number(m[2]) };
+  counterCache = { value, at: now };
+  return value;
+}
+
+// Linux/AMD: sysfs memberi pemakaian, suhu, dan VRAM tanpa dependensi tambahan
+async function gpuSysfs() {
+  const base = '/sys/class/drm';
+  let cards = [];
+  try { cards = fs.readdirSync(base).filter((n) => /^card\d+$/.test(n)); } catch { return null; }
+  for (const card of cards) {
+    const dir = path.join(base, card, 'device');
+    let usage = null, temp = null, used = null, total = null;
+    try { usage = num(fs.readFileSync(path.join(dir, 'gpu_busy_percent'), 'utf8').trim()); } catch {}
+    try {
+      const hw = fs.readdirSync(path.join(dir, 'hwmon')).filter((n) => n.startsWith('hwmon'));
+      for (const h of hw) {
+        try {
+          const t = num(fs.readFileSync(path.join(dir, 'hwmon', h, 'temp1_input'), 'utf8').trim());
+          if (t !== null && t > 0) { temp = t / 1000; break; }
+        } catch {}
+      }
+    } catch {}
+    try { used = num(fs.readFileSync(path.join(dir, 'mem_info_vram_used'), 'utf8').trim()); } catch {}
+    try { total = num(fs.readFileSync(path.join(dir, 'mem_info_vram_total'), 'utf8').trim()); } catch {}
+    if (usage !== null || temp !== null) {
+      return {
+        usage,
+        temp,
+        vram: used !== null && total ? { used: used / 1048576, total: total / 1048576 } : null
+      };
     }
   }
-  try {
-    const gfx = await si.graphics();
-    const c = (gfx.controllers || [])[0] || {};
-    return {
-      usage: Number.isFinite(c.utilizationGpu) ? c.utilizationGpu : null,
-      temp: Number.isFinite(c.temperatureGpu) ? c.temperatureGpu : null,
-      vram: c.memoryUsed && c.memoryTotal ? { used: c.memoryUsed, total: c.memoryTotal } : null
-    };
-  } catch {
-    return { usage: null, temp: null, vram: null };
+  return null;
+}
+
+// suhu GPU Intel/AMD di Windows: hanya jika LibreHardwareMonitor berjalan
+async function gpuTempLhm() {
+  if (gpuTempCache.value !== null && Date.now() - gpuTempCache.at < 30000) return gpuTempCache.value;
+  const out = await exec('powershell.exe', [
+    '-NoProfile', '-Command',
+    "(Get-CimInstance -Namespace root/LibreHardwareMonitor -ClassName Sensor -ErrorAction SilentlyContinue | Where-Object { $_.SensorType -eq 'Temperature' -and $_.Name -match 'GPU' } | Sort-Object Value -Descending | Select-Object -First 1).Value"
+  ], 8000);
+  const v = num(String(out || '').trim());
+  gpuTempCache = { value: v !== null && v > 0 ? Math.round(v * 10) / 10 : null, at: Date.now() };
+  return gpuTempCache.value;
+}
+
+async function gpuStats() {
+  const g = await detectGpu();
+
+  if (g.source === 'nvidia-smi') {
+    const nv = await gpuNvidia();
+    if (nv) return { ...nv, name: nv.name || g.name };
   }
+
+  let usage = g.primary ? num(g.primary.utilizationGpu) : null;
+  let temp = g.primary ? num(g.primary.temperatureGpu) : null;
+  let vram = null;
+  if (g.primary && num(g.primary.memoryUsed) !== null && num(g.primary.memoryTotal)) {
+    vram = { used: num(g.primary.memoryUsed), total: num(g.primary.memoryTotal) };
+  }
+
+  if (IS_WIN) {
+    const w = await gpuWindows();
+    if (w) {
+      usage = w.usage;
+      if (w.memUsedMB > 0) vram = { used: w.memUsedMB, total: vram ? vram.total : g.vramMB };
+    }
+    if (temp === null) temp = await gpuTempLhm();
+  } else if (process.platform === 'linux') {
+    const s = await gpuSysfs();
+    if (s) {
+      if (s.usage !== null) usage = s.usage;
+      if (s.temp !== null) temp = s.temp;
+      if (s.vram) vram = s.vram;
+    }
+  }
+
+  return {
+    name: g.name,
+    vendor: g.vendor,
+    source: g.source,
+    usage,
+    temp,
+    vram: vram && vram.total ? vram : null
+  };
 }
 
 async function cpuTemp() {
@@ -204,12 +409,15 @@ async function collectStats() {
     gpuStats(),
     netStats()
   ]);
-  const disk = (disks || []).find((d) => d.mount === 'C:') || (disks || [])[0] || null;
+  const disk = (disks || []).find((d) => d.mount === (IS_WIN ? 'C:' : '/')) || (disks || [])[0] || null;
   return {
     cpu: load ? Math.round(load.currentLoad) : null,
     cpuTemp: temp === null ? null : Math.round(temp),
     gpu: gpu.usage === null ? null : Math.round(gpu.usage),
     gpuTemp: gpu.temp === null ? null : Math.round(gpu.temp),
+    gpuName: gpu.name || null,
+    gpuVendor: gpu.vendor || null,
+    gpuSource: gpu.source || null,
     vram: gpu.vram,
     mem: mem ? { used: mem.used, total: mem.total, pct: Math.round((mem.used / mem.total) * 100) } : null,
     disk: disk ? { used: disk.used, total: disk.size, pct: Math.round(disk.use) } : null,
@@ -252,6 +460,11 @@ function createWindow() {
 
   win.once('ready-to-show', () => {
     win.showInactive();
+    if (process.platform === 'darwin') {
+      // widget ikut terlihat di semua Space, tanpa tombol jendela
+      win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+      try { win.setWindowButtonVisibility(false); } catch (e) {}
+    }
     sendToBottom();
     // cakup seluruh layar, termasuk area taskbar (butuh style tool window)
     setTimeout(() => {
@@ -271,7 +484,7 @@ function createWindow() {
           console.error(err);
         }
         app.quit();
-      }, 5000);
+      }, 8000);
     }
   });
 
@@ -304,7 +517,13 @@ function buildTrayMenu() {
     },
     { type: 'separator' },
     { label: 'Buka folder data', click: () => { fs.mkdirSync(DATA_DIR, { recursive: true }); shell.openPath(DATA_DIR); } },
-    { label: 'Muat ulang tampilan', click: () => win && win.reload() }
+    { label: 'Muat ulang tampilan', click: () => win && win.reload() },
+    {
+      label: 'Jalankan saat login',
+      type: 'checkbox',
+      checked: autostartEnabled(),
+      click: (item) => setAutostart(item.checked)
+    }
   ];
   if (IS_WIN) {
     template.push(
@@ -333,6 +552,7 @@ function createTray() {
 app.disableHardwareAcceleration();
 
 app.whenReady().then(() => {
+  if (process.platform === 'darwin' && !SHOT) app.dock.hide();
   createWindow();
   if (!SHOT) createTray();
 });

@@ -1,7 +1,7 @@
 {
   "name": "pixel-desktop",
   "version": "1.0.0",
-  "description": "Widget desktop pixel-retro untuk Windows: jam, kalender, agenda, to-do, catatan, dan monitor CPU/GPU/RAM/disk.",
+  "description": "Widget desktop pixel-retro untuk Windows, macOS, dan Linux: jam, kalender, agenda, to-do, catatan, dan monitor CPU/GPU/RAM/disk.",
   "main": "app/main.js",
   "private": true,
   "license": "MIT",

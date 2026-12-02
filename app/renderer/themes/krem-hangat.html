@@ -95,9 +95,8 @@
   .addtodo button{width:34px;border:2px solid var(--ink);border-radius:2px;background:var(--sage);color:#fff;font-size:20px;font-weight:700;cursor:pointer;line-height:1}
   .addtodo button:hover{background:#688050}
   .note:focus{outline:2px dashed rgba(51,36,15,.45);outline-offset:2px}
-  .todo li .del,.alist li .del{margin-left:8px;color:rgba(51,36,15,.3);font-size:17px;line-height:1;padding:0 2px;cursor:pointer;visibility:hidden}
-  .todo li:hover .del,.alist li:hover .del{visibility:visible}
-  .todo li .del:hover,.alist li .del:hover{color:var(--terra)}
+  .todo li .del,.alist li .del{margin-left:8px;color:rgba(51,36,15,.45);font-size:17px;line-height:1;padding:2px 6px;border-radius:2px;cursor:pointer}
+  .todo li .del:hover,.alist li .del:hover{color:var(--terra);background:rgba(51,36,15,.08)}
   .gl .sub{font-style:normal;font-family:Inter;font-size:10px;color:#8f7c5c;letter-spacing:0}
   .empty-li{border:2px dashed rgba(51,36,15,.22)!important;background:transparent!important;color:#8a7a5e;font-size:14px;justify-content:center;cursor:default!important}
 
@@ -134,7 +133,8 @@
   .segs i.on{background:var(--lime)}
   .segs i.warn{background:var(--gold)}
   .segs i.crit{background:#e2663f}
-  .monitor .foot{padding:8px 18px 12px;font-family:Silkscreen;font-size:9.5px;color:#8f7c5c;border-top:2px solid #100c06;display:flex;justify-content:space-between}
+  .monitor .foot{padding:8px 18px 12px;font-family:Silkscreen;font-size:9.5px;color:#8f7c5c;border-top:2px solid #100c06;display:flex;justify-content:space-between;gap:12px}
+  .monitor .foot #gpuname{color:#c8b48c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
 
   /* ---------- calendar + agenda ---------- */
   .lower{flex:1;display:grid;grid-template-columns:430px 1fr;gap:26px;margin-top:26px;min-height:0}
@@ -245,7 +245,7 @@
             <span class="live"><i></i>live · 1 dtk</span>
           </div>
           <div class="gauges" id="gauges"></div>
-          <div class="foot"><span id="host">MSI · WINDOWS 11</span><span id="up">uptime 4j 12m</span></div>
+          <div class="foot"><span id="host">MSI · WINDOWS 11</span><span id="gpuname">—</span><span id="up">uptime 4j 12m</span></div>
         </div>
 
         <div class="lower">

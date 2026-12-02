@@ -60,9 +60,9 @@
   /* ---------- styles kecil yang dipakai semua tema ---------- */
   const css = document.createElement('style');
   css.textContent = [
-    'li .del{margin-left:6px;opacity:0;cursor:pointer;font-family:Inter,system-ui,sans-serif;font-size:17px;line-height:1;padding:0 3px;flex:0 0 auto;transition:opacity .12s}',
-    'li:hover .del{opacity:.45}',
-    'li .del:hover{opacity:1}',
+    'li .del{margin-left:auto;opacity:.4;cursor:pointer;user-select:none;font-family:Inter,system-ui,sans-serif;font-size:18px;line-height:1;padding:2px 8px;border-radius:4px;flex:0 0 auto;transition:opacity .12s,background .12s}',
+    'li:hover .del{opacity:.75}',
+    'li .del:hover{opacity:1;background:rgba(190,60,50,.18)}',
     '.pd-empty{border:2px dashed currentColor!important;background:transparent!important;opacity:.55;font-size:14px;justify-content:center;cursor:default!important;padding:10px 12px}',
     '[data-note]:empty::before{content:attr(data-placeholder);opacity:.45}'
   ].join('\n');
@@ -305,7 +305,9 @@
       disk: { used: demo.diskUsed, total: demo.diskTotal, pct: Math.round(demo.diskUsed / demo.diskTotal * 100) },
       net: { rx: demo.rx, tx: demo.tx, ping: demo.ping },
       uptime: demo.uptime,
-      host: 'PIXEL-PC'
+      host: 'PIXEL-PC',
+      gpuName: 'NVIDIA GeForce RTX 4060',
+      vram: { used: 1466, total: 8188 }
     };
   }
 
@@ -321,6 +323,16 @@
     const node = el('host');
     if (node && stats && stats.host) node.textContent = String(stats.host).toUpperCase();
   }
+  function setGpuName(stats) {
+    const node = el('gpuname');
+    if (!node) return;
+    if (!stats || !stats.gpuName) { node.textContent = 'gpu tidak terdeteksi'; return; }
+    const totalMB = stats.vram ? stats.vram.total : 0;
+    const vram = totalMB
+      ? ' · ' + (totalMB >= 1024 ? Math.round(totalMB / 1024) + ' GB' : Math.round(totalMB) + ' MB')
+      : '';
+    node.textContent = stats.gpuName + vram;
+  }
 
   let polling = false;
   async function poll() {
@@ -333,7 +345,7 @@
       if (window.PixelMonitor && window.PixelMonitor.render) window.PixelMonitor.render(stats);
       else defaultMonitor(stats);
     } catch (e) { console.error('monitor gagal render', e); }
-    setUptime(stats); setHost(stats);
+    setUptime(stats); setHost(stats); setGpuName(stats);
     polling = false;
   }
 

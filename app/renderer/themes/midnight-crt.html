@@ -84,6 +84,7 @@
   .segs i.crit{background:var(--mag);box-shadow:0 0 8px rgba(255,95,162,.6)}
   .msub{font-family:Silkscreen;font-size:9px;color:var(--dim);margin-top:-8px;margin-bottom:12px;letter-spacing:.5px}
   .msub:empty{display:none}
+  .gname{font-family:Silkscreen;font-size:9px;color:var(--dim);letter-spacing:1px;margin-top:6px;padding-top:8px;border-top:1px dashed rgba(36,51,82,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .net{margin-top:20px;border:2px solid var(--line);background:rgba(9,14,24,.85);padding:16px 18px;flex:1}
   .net h3{font-family:Silkscreen;font-size:11px;letter-spacing:2px;color:var(--mint);display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
@@ -202,6 +203,7 @@
         <div class="monitor">
           <h3>MONITOR <span>1 dtk</span></h3>
           <div id="gauges"></div>
+          <div class="gname" id="gpuname">—</div>
         </div>
 
         <div class="net">
