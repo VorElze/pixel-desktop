@@ -14,7 +14,7 @@ Tiga tema siap pakai, semuanya hidup (bukan mockup):
 ## Fitur
 
 - **Jam & tanggal** — format panjang Indonesia, detik berjalan.
-- **Monitor sistem live** — CPU, suhu CPU, GPU, suhu GPU, RAM, disk. Diperbarui tiap detik.
+- **Monitor sistem live** — CPU, suhu CPU, GPU, suhu GPU, RAM, disk. Diperbarui tiap 2,5 detik.
 - **Kalender + agenda** — pilih tanggal mana pun (lampau, hari ini, nanti), tambah agenda per tanggal, tandai selesai, dan panel "berikutnya" untuk agenda mendatang.
 - **To-do hari ini** — tambah, centang, hapus, plus bar progres.
 - **Catatan tempel** — beberapa memo yang bisa langsung diketik di desktop.
