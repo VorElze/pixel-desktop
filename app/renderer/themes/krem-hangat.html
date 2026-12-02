@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Pixel Desktop — Krem Hangat</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<style>
+  :root{
+    --bg:#d7a63c; --dot:#c08f28; --ink:#33240f; --ink-soft:#6b5535;
+    --paper:#fbf2dc; --paper-2:#f2e3c2; --terra:#c2543a; --sage:#7c9464;
+    --denim:#6e93a6; --gold:#ebc766; --lime:#b9d16b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#2b2113;overflow:hidden}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+  #fit{position:fixed;inset:0}
+  .stage{
+    width:1920px;height:1080px;position:absolute;left:50%;top:50%;overflow:hidden;
+    background:
+      radial-gradient(circle at 1px 1px, var(--dot) 1.6px, transparent 1.7px) 0 0/22px 22px,
+      linear-gradient(160deg,#dcab41,#cf9c31 60%,#c8952c);
+    transform-origin:center center;
+  }
+  .stage::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 80% at 50% 0%,transparent 55%,rgba(51,36,15,.22));
+  }
+  .pad{position:absolute;inset:52px 60px;display:flex;flex-direction:column;gap:26px}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;padding-right:270px}
+  .chip{
+    background:var(--paper);border:3px solid var(--ink);border-radius:4px;
+    box-shadow:7px 7px 0 rgba(51,36,15,.9);padding:12px 20px;
+  }
+  .datechip{display:flex;align-items:center;gap:14px}
+  .datechip .dow{font-family:Silkscreen,cursive;font-size:22px;letter-spacing:.5px}
+  .datechip .sep{width:3px;height:26px;background:var(--ink);opacity:.35}
+  .datechip .full{font-family:Inter;font-weight:600;font-size:19px;color:var(--ink-soft)}
+  .clockchip{display:flex;align-items:center;gap:16px;background:var(--ink);border-color:var(--ink);box-shadow:7px 7px 0 rgba(251,242,220,.85)}
+  .clockchip .time{font-family:'Press Start 2P',cursive;font-size:34px;color:var(--gold);letter-spacing:2px}
+  .clockchip .secs{font-family:Silkscreen;font-size:14px;color:#e9d9b4;padding-top:8px}
+  .blink{animation:blink 1s steps(1,end) infinite}
+  @keyframes blink{50%{opacity:.15}}
+
+  /* ---------- layout ---------- */
+  .grid{flex:1;display:grid;grid-template-columns:640px 1fr;gap:30px;min-height:0}
+
+  /* ---------- shelf ---------- */
+  .shelf{position:relative;height:132px;margin-bottom:4px}
+  .shelf .plank{
+    position:absolute;left:0;right:0;bottom:6px;height:20px;background:var(--paper);
+    border:3px solid var(--ink);border-radius:3px;box-shadow:0 6px 0 rgba(51,36,15,.35)
+  }
+  .shelf .icons{position:absolute;left:22px;bottom:26px;display:flex;align-items:flex-end;gap:22px}
+  .shelf .icons canvas{image-rendering:pixelated;display:block;filter:drop-shadow(2px 3px 0 rgba(51,36,15,.25))}
+  .shelf .tag{
+    position:absolute;right:8px;bottom:34px;font-family:Silkscreen;font-size:13px;
+    background:var(--paper-2);border:2px solid var(--ink);padding:4px 8px;transform:rotate(-2deg)
+  }
+
+  /* ---------- card ---------- */
+  .card{
+    background:var(--paper);border:3px solid var(--ink);border-radius:4px;
+    box-shadow:8px 8px 0 rgba(51,36,15,.28);position:relative;
+  }
+  .card h2{
+    font-family:Silkscreen,cursive;font-size:19px;letter-spacing:.6px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .card .head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:3px solid var(--ink)}
+
+  /* clipboard */
+  .clipboard{padding:0 0 18px;flex:1;display:flex;flex-direction:column}
+  .clip{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:120px;height:30px;
+    background:var(--paper-2);border:3px solid var(--ink);border-radius:6px;z-index:3}
+  .clip::after{content:"";position:absolute;inset:7px 26px;background:var(--ink);border-radius:3px;opacity:.55}
+  .board{background:#fdf8ea;border:3px dashed rgba(51,36,15,.25);border-radius:3px;margin:26px 18px 0;padding:16px 18px;flex:1;display:flex;flex-direction:column}
+  .board .strip{height:8px;background:repeating-linear-gradient(90deg,var(--terra) 0 8px,#f5d9d0 8px 16px);border:2px solid var(--ink);margin:-6px 0 14px}
+  .todo{list-style:none;display:flex;flex-direction:column;gap:11px;margin-top:6px}
+  .todo li{display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:3px 0}
+  .box{width:22px;height:22px;border:3px solid var(--ink);background:#fff;flex:0 0 auto;position:relative;border-radius:2px;margin-top:1px}
+  .todo li.done .box{background:var(--sage)}
+  .todo li.done .box::after{content:"";position:absolute;left:5px;top:1px;width:6px;height:12px;border-right:4px solid #fff;border-bottom:4px solid #fff;transform:rotate(40deg)}
+  .todo li .txt{font-size:17px;line-height:1.35;font-weight:500}
+  .todo li.done .txt{text-decoration:line-through;text-decoration-thickness:2px;color:var(--ink-soft)}
+  .todo li .when{margin-left:auto;font-family:Silkscreen;font-size:11px;color:var(--ink-soft);white-space:nowrap;padding-top:4px}
+  .progress{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:14px}
+  .progress .lbl{font-family:Silkscreen;font-size:11px;color:var(--ink-soft)}
+  .pbar{flex:1;height:12px;border:2px solid var(--ink);background:#fff;border-radius:2px;overflow:hidden}
+  .pbar i{display:block;height:100%;background:var(--sage);width:25%}
+  .addtodo{display:flex;gap:8px;margin-top:14px}
+  .addtodo input{flex:1;min-width:0;border:2px solid rgba(51,36,15,.3);border-radius:2px;padding:7px 9px;font-family:Inter;font-size:14px;background:#fff;color:var(--ink)}
+  .addtodo input:focus{outline:none;border-color:var(--ink)}
+  .addtodo button{width:34px;border:2px solid var(--ink);border-radius:2px;background:var(--sage);color:#fff;font-size:20px;font-weight:700;cursor:pointer;line-height:1}
+  .addtodo button:hover{background:#688050}
+  .note:focus{outline:2px dashed rgba(51,36,15,.45);outline-offset:2px}
+  .todo li .del,.alist li .del{margin-left:8px;color:rgba(51,36,15,.3);font-size:17px;line-height:1;padding:0 2px;cursor:pointer;visibility:hidden}
+  .todo li:hover .del,.alist li:hover .del{visibility:visible}
+  .todo li .del:hover,.alist li .del:hover{color:var(--terra)}
+  .gl .sub{font-style:normal;font-family:Inter;font-size:10px;color:#8f7c5c;letter-spacing:0}
+  .empty-li{border:2px dashed rgba(51,36,15,.22)!important;background:transparent!important;color:#8a7a5e;font-size:14px;justify-content:center;cursor:default!important}
+
+  /* sticky notes */
+  .notes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+  .note{padding:14px 12px 18px;font-size:14px;line-height:1.4;border:3px solid var(--ink);border-radius:2px;position:relative;font-weight:500;min-height:104px}
+  .note::before{content:"";position:absolute;top:-11px;left:50%;transform:translateX(-50%) rotate(-3deg);width:52px;height:18px;background:rgba(251,242,220,.75);border:2px solid rgba(51,36,15,.35)}
+  .note.n1{background:var(--gold);transform:rotate(-1.2deg)}
+  .note.n2{background:#cfe0c3;transform:rotate(.9deg)}
+  .note.n3{background:#f4c9be;transform:rotate(-.6deg)}
+
+  /* polaroids */
+  .polaroids{position:absolute;right:34px;top:-124px;display:flex;gap:12px;z-index:4}
+  .polaroid{background:#fffdf7;border:3px solid var(--ink);padding:6px 6px 22px;box-shadow:5px 6px 0 rgba(51,36,15,.25);position:relative}
+  .polaroid.p1{transform:rotate(-4deg)}
+  .polaroid.p2{transform:rotate(3deg)}
+  .polaroid .ph{width:70px;height:70px;display:block;background:#cfd8c9}
+  .polaroid .cap{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-family:Silkscreen;font-size:9px;color:var(--ink-soft)}
+
+  /* ---------- monitor ---------- */
+  .monitor{background:#2f2415;border:3px solid var(--ink);border-radius:5px;box-shadow:8px 8px 0 rgba(51,36,15,.4);color:#f6ecd2;padding:0;overflow:hidden;position:relative}
+  .monitor .mhead{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:3px solid #100c06;background:#3a2c19}
+  .monitor .mhead h2{font-family:Silkscreen;font-size:16px;color:var(--gold);letter-spacing:1px;display:flex;gap:10px;align-items:center}
+  .monitor .live{font-family:Silkscreen;font-size:10px;color:var(--lime);display:flex;align-items:center;gap:7px}
+  .monitor .live i{width:9px;height:9px;background:var(--lime);display:block;border-radius:50%;animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.25}}
+  .gauges{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;padding:18px}
+  .g{display:flex;flex-direction:column;gap:7px}
+  .g .gl{display:flex;justify-content:space-between;align-items:baseline;font-family:Silkscreen;font-size:11px;letter-spacing:.4px;color:#d9c9a6}
+  .g .gl b{font-family:'Press Start 2P';font-size:13px;color:#fff5dc;font-weight:400}
+  .g .gl b.hot{color:#f08a63}
+  .segs{display:flex;gap:3px}
+  .segs i{flex:1;height:16px;background:#4a3a24;border-radius:1px}
+  .segs i.on{background:var(--lime)}
+  .segs i.warn{background:var(--gold)}
+  .segs i.crit{background:#e2663f}
+  .monitor .foot{padding:8px 18px 12px;font-family:Silkscreen;font-size:9.5px;color:#8f7c5c;border-top:2px solid #100c06;display:flex;justify-content:space-between}
+
+  /* ---------- calendar + agenda ---------- */
+  .lower{flex:1;display:grid;grid-template-columns:430px 1fr;gap:26px;margin-top:26px;min-height:0}
+  .cal{padding-bottom:12px;display:flex;flex-direction:column}
+  .cal .head{padding:12px 14px}
+  .cal .nav{display:flex;gap:6px}
+  .btn-sq{width:28px;height:28px;border:2px solid var(--ink);background:var(--paper-2);font-family:Silkscreen;font-size:13px;cursor:pointer;border-radius:2px;display:grid;place-items:center}
+  .btn-sq:hover{background:var(--gold)}
+  .cal .month{font-family:Silkscreen;font-size:15px}
+  .dowrow,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 12px}
+  .dowrow{margin:10px 0 4px;font-family:Silkscreen;font-size:10px;color:var(--ink-soft);text-align:center}
+  .days .d{height:40px;display:grid;place-items:center;font-size:14px;font-weight:600;border:2px solid transparent;border-radius:2px;position:relative;cursor:pointer}
+  .days .d:hover{border-color:rgba(51,36,15,.3)}
+  .days .d.other{color:rgba(51,36,15,.28);font-weight:400}
+  .days .d.today{background:var(--terra);color:#fff;border-color:var(--ink);box-shadow:2px 2px 0 rgba(51,36,15,.4)}
+  .days .d.sel{border-color:var(--ink);background:var(--gold)}
+  .days .d .dot{position:absolute;bottom:5px;width:5px;height:5px;background:var(--terra);border-radius:50%}
+  .days .d.today .dot{background:#fff}
+
+  .agenda{display:flex;flex-direction:column;min-height:0}
+  .agenda .head{padding:12px 18px}
+  .agenda .seldate{font-family:Silkscreen;font-size:12px;color:var(--ink-soft)}
+  .alist{list-style:none;padding:12px 18px;display:flex;flex-direction:column;gap:8px;overflow:auto;flex:0 0 auto;max-height:330px;min-height:0}
+  .alist li{display:flex;align-items:center;gap:12px;padding:9px 12px;border:2px solid rgba(51,36,15,.18);border-radius:3px;background:#fdf8ea;cursor:pointer}
+  .alist li:hover{border-color:rgba(51,36,15,.4)}
+  .alist li .t{font-family:Silkscreen;font-size:11px;color:var(--terra);width:52px;flex:0 0 auto}
+  .alist li .n{font-size:15px;font-weight:500}
+  .alist li.done .n{text-decoration:line-through;color:var(--ink-soft)}
+  .alist li .box{width:18px;height:18px;border-width:2px}
+  .alist li.done .box::after{left:4px;top:0;width:5px;height:10px;border-width:0 3px 3px 0}
+  .upnext{border-top:2px dashed rgba(51,36,15,.22);padding:10px 18px 4px;flex:1;overflow:auto}
+  .upnext .lbl{font-family:Silkscreen;font-size:9px;color:var(--ink-soft);letter-spacing:1px}
+  .upnext ul{list-style:none;margin-top:6px;display:flex;flex-direction:column;gap:5px}
+  .upnext li{display:flex;gap:10px;font-size:14px;color:var(--ink-soft)}
+  .upnext li b{font-family:Silkscreen;font-size:9px;color:var(--terra);padding-top:3px;width:44px;flex:0 0 auto}
+  .addbar{display:flex;gap:8px;padding:12px 18px;border-top:3px solid var(--ink);background:var(--paper-2)}
+  .addbar input,.addbar button{font-family:Inter;font-size:13px;border:2px solid var(--ink);border-radius:2px;padding:8px 10px;background:#fff;color:var(--ink)}
+  .addbar input[type=time]{width:92px;font-family:Silkscreen;font-size:11px}
+  .addbar input[type=text]{flex:1;min-width:0}
+  .addbar button{background:var(--terra);color:#fff;font-weight:700;cursor:pointer;padding:8px 16px}
+  .addbar button:hover{background:#a8452f}
+
+  /* decorative cat */
+  .cat{position:absolute;right:186px;bottom:2px;z-index:2;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-5px)}}
+  .hint{position:absolute;left:60px;bottom:14px;font-family:Silkscreen;font-size:10px;color:rgba(51,36,15,.45)}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</head>
+<body data-count="dari">
+<div id="fit"><div class="stage" id="stage">
+  <div class="pad">
+    <div class="topbar">
+      <div class="chip datechip">
+        <span class="dow" id="dow">JUMAT</span>
+        <span class="sep"></span>
+        <span class="full" id="full">27 November 2026</span>
+      </div>
+      <div class="chip clockchip">
+        <span class="time"><span id="hh">15</span><span class="blink">:</span><span id="mm">59</span></span>
+        <span class="secs" id="ss">12 dtk</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <div style="display:flex;flex-direction:column;min-height:0">
+        <div class="shelf">
+          <div class="icons" id="shelficons"></div>
+          <div class="plank"></div>
+          <div class="tag">meja kerja</div>
+        </div>
+
+        <div class="card clipboard">
+          <div class="clip"></div>
+          <div class="head"><h2>to-do hari ini</h2><span class="progress" style="padding:0"><span class="lbl" id="todocount">1 dari 4 selesai</span></span></div>
+          <div class="board">
+            <div class="strip"></div>
+            <ul class="todo" id="todo"></ul>
+            <div class="addtodo">
+              <input id="newTodo" type="text" placeholder="tambah tugas hari ini…" aria-label="Tugas baru">
+              <button id="addTodo" aria-label="Tambah tugas">+</button>
+            </div>
+            <div class="progress">
+              <span class="lbl">progress</span>
+              <span class="pbar"><i id="pfill"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="notes">
+          <div class="note n1" contenteditable="true" data-note="0" data-placeholder="tulis catatan…"></div>
+          <div class="note n2" contenteditable="true" data-note="1" data-placeholder="tulis catatan…"></div>
+          <div class="note n3" contenteditable="true" data-note="2" data-placeholder="tulis catatan…"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div style="display:flex;flex-direction:column;min-height:0;position:relative">
+        <div class="polaroids">
+          <div class="polaroid p1"><canvas class="ph" id="ph1"></canvas><span class="cap">meja pagi</span></div>
+          <div class="polaroid p2"><canvas class="ph" id="ph2"></canvas><span class="cap">kucingku</span></div>
+        </div>
+
+        <div class="monitor">
+          <div class="mhead">
+            <h2>monitor sistem</h2>
+            <span class="live"><i></i>live · 1 dtk</span>
+          </div>
+          <div class="gauges" id="gauges"></div>
+          <div class="foot"><span id="host">MSI · WINDOWS 11</span><span id="up">uptime 4j 12m</span></div>
+        </div>
+
+        <div class="lower">
+          <div class="card cal">
+            <div class="head">
+              <span class="month" id="monthLbl">November 2026</span>
+              <div class="nav">
+                <button class="btn-sq" id="prevM" aria-label="Bulan sebelumnya">‹</button>
+                <button class="btn-sq" id="todayBtn" aria-label="Hari ini">•</button>
+                <button class="btn-sq" id="nextM" aria-label="Bulan berikutnya">›</button>
+              </div>
+            </div>
+            <div class="dowrow"><span>sen</span><span>sel</span><span>rab</span><span>kam</span><span>jum</span><span>sab</span><span>min</span></div>
+            <div class="days" id="days"></div>
+          </div>
+
+          <div class="card agenda">
+            <div class="head">
+              <h2>agenda</h2>
+              <span class="seldate" id="seldate">Jumat, 27 Nov</span>
+            </div>
+            <ul class="alist" id="alist"></ul>
+            <div class="upnext">
+              <span class="lbl">berikutnya</span>
+              <ul id="upnext"></ul>
+            </div>
+            <div class="addbar">
+              <input type="time" id="newTime" value="09:00" aria-label="Jam agenda">
+              <input type="text" id="newTitle" placeholder="tulis agenda baru…" aria-label="Judul agenda">
+              <button id="addBtn">Tambah</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <canvas class="cat" id="cat" width="60" height="60" aria-hidden="true"></canvas>
+  <div class="hint">pixel desktop · krem hangat</div>
+</div></div>
+
+<script src="../live.js"></script>
+<script>
+/* ---------- pixel sprite engine (khusus tema A) ---------- */
+const PAL = {
+  '.': null, g:'#5f7a49', G:'#86a566', p:'#a8503a', P:'#cf7154',
+  w:'#f6ecd2', d:'#2f2415', D:'#4a3a24', k:'#33240f', l:'#cfe0c3',
+  b:'#6e93a6', B:'#a9c4d1', r:'#c2543a', R:'#e0876c', y:'#ebc766', Y:'#f6dfa4',
+  o:'#c98a3c', O:'#e6b163', e:'#33240f', c:'#7c9464', t:'#c2543a', h:'#6b5535', H:'#9a835c'
+};
+function sprite(canvas, rows, scale = 5){
+  const w = rows[0].length, h = rows.length;
+  canvas.width = w * scale; canvas.height = h * scale;
+  canvas.style.width = (w * scale) + 'px'; canvas.style.height = (h * scale) + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  rows.forEach((row, y) => { [...row].forEach((ch, x) => {
+    const col = PAL[ch]; if (!col) return;
+    ctx.fillStyle = col; ctx.fillRect(x * scale, y * scale, scale, scale);
+  }); });
+}
+const ART = {
+  plant:['....g.....','...gGg....','..g.G.g...','...gGg.g..','..g.gGg...','...gGg....','..ppppp...','..pPPPp...','..pPPPp...','...ppp....'],
+  mug:  ['..........','.wwwww....','.w...w....','.w...ww...','.w...w.w..','.w...ww...','.wwwww....','..www.....','..........','..........'],
+  cam:  ['..........','..ddddd...','.dDDDDDd..','.dDkkkDd..','.dDklkDd..','.dDkkkDd..','.dDDDDDd..','..ddddd...','..........','..........'],
+  books:['..........','.bbbbbb...','.bBBBBb...','.bbbbbb...','..rrrrr...','..rRRRr...','..rrrrr...','.yyyyyy...','.yYYYYy...','.yyyyyy...'],
+  pen:  ['..y..y.y..','..y..y.y..','.ppppppp..','..pPPPp...','..pPPPp...','...ppp....','..........','..........','..........'],
+  cat:  ['..........','.oo....oo.','.oOo..oOo.','.oooooooo.','.oEooooEo.','.oooooooo.','.oo.ww.oo.','..oooooo..','...o..o...','..........'],
+  photo:['..........','.dddddddd.','.dBBBBBBd.','.dByyBBBd.','.dByyyBBd.','.dBBBBBBd.','.dddddddd.','..........','..........','..........']
+};
+document.querySelectorAll('#shelficons').forEach(box => {
+  [['plant',5],['pen',5],['mug',5],['cam',5],['books',5]].forEach(([n, s]) => {
+    const c = document.createElement('canvas'); sprite(c, ART[n], s); box.appendChild(c);
+  });
+});
+sprite(document.getElementById('cat'), ART.cat, 6);
+sprite(document.getElementById('ph1'), ART.photo, 7);
+sprite(document.getElementById('ph2'), ART.cat, 7);
+
+PixelDesktop.start();
+</script>
+</body>
+</html>

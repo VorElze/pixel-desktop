@@ -1,0 +1,12 @@
+node_modules/
+app/node_modules/
+
+# screenshot hasil uji lokal
+shot-*.png
+app/shot-*.png
+
+# log & file OS
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Pixel Desktop — Pastel Arcade</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<style>
+  :root{
+    --bg:#e9e2ff; --ink:#2a2340; --ink-soft:#6b6386;
+    --mint:#a8ecd0; --peach:#ffc9b5; --butter:#ffe8a3; --sky:#bcdcff; --pink:#ffb9d6;
+    --card:#fffdf8; --lilac:#d8ccff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#1b1630;overflow:hidden}
+  body{font-family:Fredoka,system-ui,sans-serif;color:var(--ink)}
+  #fit{position:fixed;inset:0}
+  .stage{
+    width:1920px;height:1080px;position:absolute;left:50%;top:50%;overflow:hidden;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.55) 0 3px, transparent 4px) 0 0/64px 64px,
+      linear-gradient(160deg,#efe9ff,#e2d8ff 45%,#d9cdff);
+    transform-origin:center center;
+  }
+  .stage::before{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(520px 320px at 88% 6%, rgba(255,185,214,.45), transparent 70%),
+      radial-gradient(620px 420px at 6% 92%, rgba(168,236,208,.5), transparent 72%),
+      radial-gradient(420px 300px at 62% 96%, rgba(255,232,163,.55), transparent 72%);
+  }
+  .pad{position:absolute;inset:44px 54px 120px;display:flex;flex-direction:column;gap:22px;z-index:2}
+
+  .card{
+    background:var(--card);border:4px solid var(--ink);border-radius:20px;
+    box-shadow:0 9px 0 var(--ink);position:relative;
+  }
+  .card .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 0}
+  .card h2{font-family:Silkscreen;font-size:16px;letter-spacing:.5px}
+  .tag{font-family:Silkscreen;font-size:10px;color:var(--ink-soft);background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:3px 10px}
+
+  /* top row */
+  .top{display:grid;grid-template-columns:430px 1fr 330px;gap:22px;height:330px}
+
+  .clockcard{background:linear-gradient(160deg,var(--butter),#ffe0a8);padding:18px 22px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+  .clockcard::after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.4)}
+  .clockcard .lbl{font-family:Silkscreen;font-size:11px;color:#8a6b22;letter-spacing:1px}
+  .clockcard .time{font-family:'Press Start 2P';font-size:52px;line-height:1.2;letter-spacing:1px;color:var(--ink);text-shadow:4px 4px 0 rgba(255,255,255,.65)}
+  .clockcard .time .blink{animation:blink 1s steps(1,end) infinite}
+  @keyframes blink{50%{opacity:.15}}
+  .clockcard .foot{display:flex;justify-content:space-between;align-items:flex-end}
+  .clockcard .dow{font-family:Silkscreen;font-size:15px}
+  .clockcard .date{font-size:17px;font-weight:500;color:#7a5c17;margin-top:2px}
+  .clockcard .secs{font-family:Silkscreen;font-size:11px;color:#8a6b22}
+
+  .moncard{padding-bottom:18px;display:flex;flex-direction:column}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:14px;padding:16px 20px 4px;flex:1}
+  .tile{border:3px solid var(--ink);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 0 rgba(42,35,64,.35)}
+  .tile .tl{display:flex;justify-content:space-between;align-items:baseline;font-family:Silkscreen;font-size:10px;letter-spacing:.4px}
+  .tile .tl b{font-family:'Press Start 2P';font-size:14px;font-weight:400}
+  .tile .tl b.hot{color:#b8324f}
+  .chunks{display:flex;gap:3px;margin-top:8px}
+  .chunks i{flex:1;height:12px;background:rgba(42,35,64,.16);border-radius:3px}
+  .chunks i.on{background:var(--ink)}
+  .chunks i.warn{background:#e8902f}
+  .chunks i.crit{background:#d94a63}
+  .t1{background:var(--mint)} .t2{background:var(--peach)} .t3{background:var(--sky)}
+  .t4{background:var(--pink)} .t5{background:var(--butter)} .t6{background:#ddd2ff}
+
+  .mascotcard{background:linear-gradient(160deg,#fff,#f3edff);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px;gap:10px}
+  .mascotcard .bubble{background:var(--bg);border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-size:15px;font-weight:500;text-align:center;line-height:1.3;position:relative;min-width:200px}
+  .mascotcard .bubble::after{content:"";position:absolute;bottom:-13px;left:50%;transform:translateX(-50%) rotate(45deg);width:16px;height:16px;background:var(--bg);border-right:3px solid var(--ink);border-bottom:3px solid var(--ink)}
+  .mascotcard .mini-note{width:100%;background:var(--butter);border:3px solid var(--ink);border-radius:12px;padding:8px 10px;font-size:14px;font-weight:500;line-height:1.25;min-height:44px;max-height:62px;overflow:auto;box-shadow:0 3px 0 rgba(42,35,64,.35)}
+  .mascotcard .mini-note:focus{outline:3px dashed rgba(42,35,64,.35);outline-offset:2px}
+  .mascotcard .sticker{font-family:Silkscreen;font-size:9px;color:var(--ink-soft);letter-spacing:1px}
+
+  /* bottom row */
+  .bottom{flex:1;display:grid;grid-template-columns:540px 430px 1fr;gap:22px;min-height:0}
+
+  .cal{padding-bottom:14px;display:flex;flex-direction:column}
+  .cal .hd{padding:14px 18px}
+  .cal .month{font-family:Silkscreen;font-size:14px}
+  .nav{display:flex;gap:6px}
+  .btn{width:30px;height:30px;border:3px solid var(--ink);background:var(--butter);border-radius:9px;font-family:Silkscreen;font-size:12px;cursor:pointer;display:grid;place-items:center;box-shadow:0 3px 0 var(--ink)}
+  .btn:hover{background:var(--mint)}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+  .dowrow,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:0 16px}
+  .dowrow{margin:12px 0 6px;font-family:Silkscreen;font-size:9px;color:var(--ink-soft);text-align:center;letter-spacing:.5px}
+  .days .d{height:48px;display:grid;place-items:center;font-size:17px;font-weight:500;border:3px solid transparent;border-radius:12px;cursor:pointer;position:relative}
+  .days .d:hover{background:var(--bg)}
+  .days .d.other{color:rgba(42,35,64,.28)}
+  .days .d.today{background:var(--pink);border-color:var(--ink);box-shadow:0 3px 0 var(--ink);color:var(--ink)}
+  .days .d.sel{background:var(--mint);border-color:var(--ink);box-shadow:0 3px 0 var(--ink);color:var(--ink)}
+  .days .d .dot{position:absolute;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+
+  .tasks{display:flex;flex-direction:column;min-height:0;background:linear-gradient(170deg,#fffdf8,#fff8e6)}
+  .tlist{list-style:none;padding:14px 18px;display:flex;flex-direction:column;gap:10px;overflow:auto;flex:1;min-height:0}
+  .tlist li{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border:3px solid rgba(42,35,64,.14);border-radius:12px;cursor:pointer;background:#fff}
+  .tlist li:hover{border-color:rgba(42,35,64,.4)}
+  .cb{width:22px;height:22px;border:3px solid var(--ink);border-radius:7px;background:#fff;flex:0 0 auto;position:relative;margin-top:1px}
+  .tlist li.done .cb{background:var(--mint)}
+  .tlist li.done .cb::after{content:"";position:absolute;left:5px;top:1px;width:6px;height:11px;border-right:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:rotate(40deg)}
+  .tlist li .txt{font-size:17px;line-height:1.3;font-weight:500;flex:1}
+  .tlist li.done .txt{text-decoration:line-through;color:var(--ink-soft)}
+  .tlist li .when{font-family:Silkscreen;font-size:10px;color:var(--ink-soft);padding-top:5px}
+  .prog{padding:0 18px 16px;display:flex;align-items:center;gap:10px;font-family:Silkscreen;font-size:10px;color:var(--ink-soft)}
+  .pbar{flex:1;height:14px;border:3px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden}
+  .pbar i{display:block;height:100%;background:var(--mint);width:25%;transition:width .25s}
+
+  .addtodo{display:flex;gap:8px;padding:0 18px 12px}
+  .addtodo input{flex:1;min-width:0;border:3px solid rgba(42,35,64,.25);border-radius:10px;padding:7px 10px;font-family:Fredoka;font-size:14px;background:#fff;color:var(--ink);outline:none}
+  .addtodo input:focus{border-color:var(--ink)}
+  .addtodo button{width:38px;border:3px solid var(--ink);border-radius:10px;background:var(--mint);font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+  .addtodo button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+
+  .agenda{display:flex;flex-direction:column;min-height:0}
+  .agenda .hd{padding:14px 20px}
+  .seldate{font-family:Silkscreen;font-size:10px;color:var(--ink-soft)}
+  .alist{list-style:none;padding:12px 18px;display:flex;flex-direction:column;gap:9px;overflow:auto;flex:0 0 auto;max-height:280px;min-height:0}
+  .alist li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:3px solid rgba(42,35,64,.14);border-radius:12px;background:#fff;cursor:pointer}
+  .alist li:hover{border-color:rgba(42,35,64,.4)}
+  .alist li .t{font-family:Silkscreen;font-size:10px;background:var(--butter);border:2px solid var(--ink);border-radius:8px;padding:3px 7px;flex:0 0 auto}
+  .alist li .n{font-size:17px;font-weight:500}
+  .alist li.done .n{text-decoration:line-through;color:var(--ink-soft)}
+  .alist li .cb{width:20px;height:20px;border-radius:6px}
+  .alist li.done .cb::after{left:4px;top:0;width:5px;height:10px;border-width:0 3px 3px 0}
+  .empty{border-style:dashed!important;background:transparent!important;cursor:default!important;color:var(--ink-soft);font-size:15px;justify-content:center}
+  .upnext{border-top:3px dashed rgba(42,35,64,.2);padding:12px 20px 4px;flex:1;overflow:auto}
+  .upnext .ul{font-family:Silkscreen;font-size:9px;color:var(--ink-soft);letter-spacing:1px}
+  .upnext ul{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:7px}
+  .upnext li{display:flex;gap:10px;font-size:15px;color:var(--ink-soft)}
+  .upnext li b{font-family:Silkscreen;font-size:9px;background:var(--bg);border:2px solid rgba(42,35,64,.25);border-radius:7px;padding:2px 6px;flex:0 0 auto}
+
+  .addbar{display:flex;gap:8px;padding:14px 18px;border-top:4px solid var(--ink);background:var(--bg);border-radius:0 0 16px 16px}
+  .addbar input,.addbar button{border:3px solid var(--ink);border-radius:10px;padding:8px 11px;font-family:Fredoka;font-size:15px;background:#fff;color:var(--ink);outline:none}
+  .addbar input:focus{background:#fffdf0}
+  .addbar input[type=time]{width:96px;font-family:Silkscreen;font-size:11px}
+  .addbar input[type=text]{flex:1;min-width:0}
+  .addbar button{background:var(--mint);font-weight:600;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+  .addbar button:hover{background:var(--pink)}
+  .addbar button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+
+  /* shelf strip */
+  .shelf{position:absolute;left:0;right:0;bottom:0;height:104px;background:linear-gradient(180deg,#f7f2ff,#e6dcff);border-top:4px solid var(--ink);z-index:3;display:flex;align-items:flex-end;padding:0 60px 14px;gap:24px}
+  .shelf .plank{position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--lilac);border-top:4px solid var(--ink)}
+  .shelf canvas{image-rendering:pixelated;position:relative;z-index:2;filter:drop-shadow(2px 3px 0 rgba(42,35,64,.2))}
+  .shelf .label{font-family:Silkscreen;font-size:10px;color:var(--ink-soft);margin-bottom:8px;z-index:2}
+  .shelf .cat{position:absolute;right:150px;bottom:16px;z-index:2;animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  .hint{position:absolute;right:230px;bottom:22px;font-family:Silkscreen;font-size:9px;color:var(--ink-soft);z-index:4}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</head>
+<body data-count="spaced">
+<div id="fit"><div class="stage" id="stage">
+  <div class="pad">
+    <div class="top">
+      <div class="card clockcard">
+        <div class="lbl">jam sekarang</div>
+        <div class="time"><span id="hh">15</span><span class="blink">:</span><span id="mm">59</span></div>
+        <div class="foot">
+          <div>
+            <div class="dow" id="dow">RABU</div>
+            <div class="date" id="full">2 Desember 2026</div>
+          </div>
+          <div class="secs" id="ss">12 dtk</div>
+        </div>
+      </div>
+
+      <div class="card moncard">
+        <div class="hd"><h2>monitor pc</h2><span class="tag">live · 1 dtk</span></div>
+        <div class="tiles" id="tiles"></div>
+      </div>
+
+      <div class="card mascotcard">
+        <div class="bubble">semangat hari ini!<br>jangan lupa istirahat</div>
+        <canvas id="mascot" width="80" height="80"></canvas>
+        <div class="mini-note" contenteditable="true" data-note="0" data-placeholder="tulis catatan…"></div>
+        <div class="sticker">meja kerja · pastel arcade</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="card cal">
+        <div class="hd">
+          <span class="month" id="monthLbl">Desember 2026</span>
+          <div class="nav">
+            <button class="btn" id="prevM" aria-label="Bulan sebelumnya">‹</button>
+            <button class="btn" id="todayBtn" aria-label="Hari ini">·</button>
+            <button class="btn" id="nextM" aria-label="Bulan berikutnya">›</button>
+          </div>
+        </div>
+        <div class="dowrow"><span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span><span>MIN</span></div>
+        <div class="days" id="days"></div>
+      </div>
+
+      <div class="card tasks">
+        <div class="hd"><h2>to-do hari ini</h2><span class="tag" id="todocount">1 / 4</span></div>
+        <ul class="tlist" id="todo"></ul>
+        <div class="addtodo">
+          <input id="newTodo" type="text" placeholder="tambah tugas…" aria-label="Tugas baru">
+          <button id="addTodo" aria-label="Tambah tugas">+</button>
+        </div>
+        <div class="prog"><span>progress</span><span class="pbar"><i id="pfill"></i></span></div>
+      </div>
+
+      <div class="card agenda">
+        <div class="hd"><h2>agenda</h2><span class="seldate" id="seldate">RAB, 2 DES</span></div>
+        <ul class="alist" id="alist"></ul>
+        <div class="upnext">
+          <span class="ul">berikutnya</span>
+          <ul id="upnext"></ul>
+        </div>
+        <div class="addbar">
+          <input type="time" id="newTime" value="09:00" aria-label="Jam agenda">
+          <input type="text" id="newTitle" placeholder="tambah agenda…" aria-label="Judul agenda">
+          <button id="addBtn">Tambah</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="shelf">
+    <div class="plank"></div>
+    <div class="label">meja kerja</div>
+    <div id="shelficons" style="display:flex;gap:22px;align-items:flex-end;z-index:2"></div>
+    <canvas class="cat" id="cat" width="60" height="60"></canvas>
+  </div>
+  <div class="hint">pixel desktop · pastel arcade</div>
+</div></div>
+
+<script src="../live.js"></script>
+<script>
+/* ---------- pixel sprite engine (khusus tema C) ---------- */
+const PAL = {
+  '.':null, g:'#5f7a49', G:'#86a566', p:'#a8503a', P:'#cf7154',
+  w:'#f6ecd2', d:'#2f2415', D:'#4a3a24', k:'#33240f', l:'#cfe0c3',
+  b:'#6e93a6', B:'#a9c4d1', r:'#c2543a', R:'#e0876c', y:'#ebc766', Y:'#f6dfa4',
+  o:'#c98a3c', O:'#e6b163', e:'#33240f', c:'#7c9464', h:'#6b5535', H:'#9a835c'
+};
+function sprite(canvas, rows, scale = 5){
+  const w = rows[0].length, h = rows.length;
+  canvas.width = w * scale; canvas.height = h * scale;
+  canvas.style.width = (w * scale) + 'px'; canvas.style.height = (h * scale) + 'px';
+  const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  rows.forEach((row, y) => { [...row].forEach((ch, x) => { const col = PAL[ch]; if (!col) return;
+    ctx.fillStyle = col; ctx.fillRect(x * scale, y * scale, scale, scale); }); });
+}
+const ART = {
+  plant:['....g.....','...gGg....','..g.G.g...','...gGg.g..','..g.gGg...','...gGg....','..ppppp...','..pPPPp...','..pPPPp...','...ppp....'],
+  mug:  ['..........','.wwwww....','.w...w....','.w...ww...','.w...w.w..','.w...ww...','.wwwww....','..www.....','..........','..........'],
+  cam:  ['..........','..ddddd...','.dDDDDDd..','.dDkkkDd..','.dDklkDd..','.dDkkkDd..','.dDDDDDd..','..ddddd...','..........','..........'],
+  books:['..........','.bbbbbb...','.bBBBBb...','.bbbbbb...','..rrrrr...','..rRRRr...','..rrrrr...','.yyyyyy...','.yYYYYy...','.yyyyyy...'],
+  pen:  ['..y..y.y..','..y..y.y..','.ppppppp..','..pPPPp...','..pPPPp...','...ppp....','..........','..........','..........'],
+  cat:  ['..........','.oo....oo.','.oOo..oOo.','.oooooooo.','.oEooooEo.','.oooooooo.','.oo.ww.oo.','..oooooo..','...o..o...','..........']
+};
+const sb = document.getElementById('shelficons');
+[['plant',4],['pen',4],['mug',4],['cam',4],['books',4]].forEach(([n, s]) => {
+  const c = document.createElement('canvas'); sprite(c, ART[n], s); sb.appendChild(c);
+});
+sprite(document.getElementById('cat'), ART.cat, 5);
+sprite(document.getElementById('mascot'), ART.cat, 7);
+
+/* ---------- monitor gaya tile warna ---------- */
+const DEFS = [
+  { k:'CPU', unit:'%', cls:'t1', get:s=>s.cpu },
+  { k:'CPU SUHU', unit:'°C', cls:'t2', get:s=>s.cpuTemp, temp:true },
+  { k:'GPU', unit:'%', cls:'t3', get:s=>s.gpu },
+  { k:'GPU SUHU', unit:'°C', cls:'t4', get:s=>s.gpuTemp, temp:true },
+  { k:'MEMORI', unit:'%', cls:'t5', get:s=>s.mem?s.mem.pct:null },
+  { k:'DISK', unit:'%', cls:'t6', get:s=>s.disk?s.disk.pct:null }
+];
+window.PixelMonitor = {
+  init(){
+    document.getElementById('tiles').innerHTML = DEFS.map((g, i) => `
+      <div class="tile ${g.cls}">
+        <div class="tl"><span>${g.k}</span><b id="gv${i}">—</b></div>
+        <div class="chunks" id="gs${i}">${'<i></i>'.repeat(14)}</div>
+      </div>`).join('');
+  },
+  render(s){
+    DEFS.forEach((g, i) => {
+      const raw = g.get(s);
+      const has = typeof raw === 'number' && Number.isFinite(raw);
+      const v = has ? Math.max(0, Math.min(100, Math.round(raw))) : null;
+      const segs = document.getElementById('gs' + i).children;
+      const on = v === null ? 0 : Math.round(v / 100 * 14);
+      [...segs].forEach((seg, j) => {
+        seg.className = '';
+        if (j < on) seg.className = v > 85 ? 'crit' : v > 65 ? 'warn' : 'on';
+      });
+      const val = document.getElementById('gv' + i);
+      val.textContent = has ? v + g.unit : '—';
+      val.classList.toggle('hot', !!g.temp && has && v >= 70);
+    });
+  }
+};
+
+PixelDesktop.start();
+</script>
+</body>
+</html>
