@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -8,6 +8,19 @@ const si = require('systeminformation');
 const APP_DIR = __dirname;
 const DATA_DIR = path.join(app.getPath('appData'), 'pixel-desktop');
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
+const LOG_FILE = path.join(DATA_DIR, 'boot.log');
+
+// log kecil untuk melacak kenapa aplikasi tidak muncul saat login
+function log(...parts) {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (fs.existsSync(LOG_FILE) && fs.statSync(LOG_FILE).size > 262144) fs.unlinkSync(LOG_FILE);
+    fs.appendFileSync(LOG_FILE, new Date().toISOString() + ' ' + parts.join(' ') + '\n');
+  } catch {}
+}
+log('start', process.argv.slice(1).join(' ') || '-', 'cwd=' + process.cwd());
+process.on('uncaughtException', (err) => log('uncaught', (err && err.stack) || String(err)));
+process.on('unhandledRejection', (err) => log('reject', (err && err.stack) || String(err)));
 const CONFIG_FILE = path.join(APP_DIR, 'config.json');
 const PS = path.join(APP_DIR, 'scripts');
 const IS_WIN = process.platform === 'win32';
@@ -486,6 +499,7 @@ function createWindow() {
   win.loadFile(path.join(APP_DIR, 'renderer', 'themes', themeFile(theme)));
 
   win.once('ready-to-show', () => {
+    log('ready-to-show');
     win.showInactive();
     if (process.platform === 'darwin') {
       // widget ikut terlihat di semua Space, tanpa tombol jendela
@@ -493,13 +507,10 @@ function createWindow() {
       try { win.setWindowButtonVisibility(false); } catch (e) {}
     }
     sendToBottom();
-    // cakup seluruh layar, termasuk area taskbar (butuh style tool window)
-    setTimeout(() => {
-      if (!win || win.isDestroyed()) return;
-      try {
-        win.setBounds({ x: displayBounds.x, y: displayBounds.y, width: displayBounds.width, height: displayBounds.height });
-      } catch (e) {}
-    }, 400);
+    // cakup seluruh layar, termasuk area taskbar (butuh style tool window).
+    // Diulang karena saat login ukuran monitor bisa belum terbaca benar.
+    setTimeout(fitToScreen, 400);
+    setTimeout(fitToScreen, 2500);
     if (!SHOT) {
       if (IS_WIN) ps('toggle-icons.ps1', ['-Hide', '1']).then(() => { didHideIcons = true; });
     } else {
@@ -525,8 +536,20 @@ function createWindow() {
     if (!win || win.isDestroyed()) return;
     if (win.isMinimized()) win.restore();
     if (!win.isVisible()) win.showInactive();
+    const b = screen.getPrimaryDisplay().bounds;
+    if (b.width !== displayBounds.width || b.height !== displayBounds.height) fitToScreen();
     sendToBottom();
   }, 4000);
+}
+
+function fitToScreen() {
+  if (!win || win.isDestroyed()) return;
+  const b = screen.getPrimaryDisplay().bounds;
+  const changed = b.x !== displayBounds.x || b.y !== displayBounds.y || b.width !== displayBounds.width || b.height !== displayBounds.height;
+  displayBounds = b;
+  try { win.setBounds(b); } catch (e) {}
+  if (changed) log('fit', b.width + 'x' + b.height);
+  sendToBottom();
 }
 
 /* ---------------- tray ---------------- */
@@ -601,10 +624,14 @@ app.whenReady().then(() => {
   if (process.platform === 'darwin' && !SHOT) app.dock.hide();
   createWindow();
   if (!SHOT) createTray();
+  screen.on('display-metrics-changed', fitToScreen);
+  screen.on('display-added', fitToScreen);
+  screen.on('display-removed', fitToScreen);
 });
 
 let iconsRestored = false;
 app.on('before-quit', (e) => {
+  log('before-quit', 'icons=' + didHideIcons);
   if (didHideIcons && !iconsRestored) {
     e.preventDefault();
     iconsRestored = true;
@@ -617,7 +644,37 @@ app.on('before-quit', (e) => {
   quitting = true;
 });
 
+// jaring pengaman terakhir: apa pun cara aplikasi berhenti, ikon dikembalikan
+app.on('will-quit', () => {
+  log('will-quit');
+  if (!didHideIcons || iconsRestored || !IS_WIN) return;
+  iconsRestored = true;
+  try {
+    execFileSync('powershell.exe', [
+      '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(PS, 'toggle-icons.ps1'), '-Hide', '0'
+    ], { windowsHide: true, timeout: 8000 });
+  } catch (err) {
+    log('will-quit-icons-gagal', String(err));
+  }
+});
+
+// saat Windows dimatikan, before-quit tidak selalu jalan: kembalikan ikon lebih dulu
+app.whenReady().then(() => {
+  if (!IS_WIN) return;
+  powerMonitor.on('shutdown', () => {
+    log('shutdown');
+    try {
+      execFileSync('powershell.exe', [
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(PS, 'toggle-icons.ps1'), '-Hide', '0'
+      ], { windowsHide: true, timeout: 8000 });
+    } catch (err) {
+      log('shutdown-icons-gagal', String(err));
+    }
+  });
+});
+
 app.on('window-all-closed', () => {
+  log('window-all-closed');
   if (!quitting) app.quit();
 });
 

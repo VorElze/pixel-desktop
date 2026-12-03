@@ -154,6 +154,9 @@ Lihat tabel dukungan GPU di atas. Untuk NVIDIA pastikan `nvidia-smi -L` berjalan
 **Nama VGA salah saat ada dua GPU**  
 Aplikasi memilih GPU diskrit atau GPU dengan VRAM terbesar. Pada laptop hibrida, angka yang tampil adalah GPU yang dipilih tersebut.
 
+**Widget tidak muncul setelah login (Windows)**  
+Aplikasi menaruh jendelanya tepat di atas wallpaper dan di bawah semua jendela lain. Kalau tidak terlihat, buka `%APPDATA%\pixel-desktop\boot.log` — baris `start`, `ready-to-show`, dan `before-quit` menunjukkan aplikasi benar-benar jalan atau tidak. Untuk memunculkannya, tekan `Win+D` (tampilkan desktop) atau klik tray → **Muat ulang tampilan**.
+
 **Ikon desktop tidak kembali setelah keluar (Windows)**  
 Jalankan `powershell -ExecutionPolicy Bypass -File .\app\scripts\toggle-icons.ps1 -Hide 0`, atau klik kanan desktop → View → Show desktop icons.
 
