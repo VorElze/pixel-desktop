@@ -2,7 +2,7 @@ const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell } = 
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { execFile } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 const si = require('systeminformation');
 
 const APP_DIR = __dirname;
@@ -79,8 +79,24 @@ function writeData(data) {
 }
 
 /* ---------------- autostart lintas OS ---------------- */
+const WIN_RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+const RUN_NAME = 'Pixel Desktop';
+
+function runEntry() {
+  // saat dikemas, exe sudah menjadi aplikasi; saat dev, electron.exe butuh folder proyek
+  return app.isPackaged ? `"${process.execPath}"` : `"${process.execPath}" "${APP_ROOT}"`;
+}
+
 function autostartEnabled() {
   if (process.platform === 'linux') return fs.existsSync(LINUX_AUTOSTART);
+  if (IS_WIN) {
+    try {
+      const out = execFileSync('reg', ['query', WIN_RUN_KEY, '/v', RUN_NAME], { windowsHide: true }).toString();
+      return out.includes(RUN_NAME);
+    } catch {
+      return false;
+    }
+  }
   try {
     return app.getLoginItemSettings().openAtLogin;
   } catch {
@@ -98,7 +114,7 @@ function setAutostart(on) {
           'Type=Application',
           'Name=Pixel Desktop',
           'Comment=Widget desktop pixel-retro',
-          'Exec="' + process.execPath + '" "' + APP_ROOT + '"',
+          'Exec=' + runEntry(),
           'Terminal=false',
           'X-GNOME-Autostart-enabled=true',
           ''
@@ -112,12 +128,23 @@ function setAutostart(on) {
     buildTrayMenu();
     return;
   }
+  if (IS_WIN) {
+    try {
+      execFileSync('reg', on
+        ? ['add', WIN_RUN_KEY, '/v', RUN_NAME, '/t', 'REG_SZ', '/d', runEntry(), '/f']
+        : ['delete', WIN_RUN_KEY, '/v', RUN_NAME, '/f'], { windowsHide: true });
+    } catch (err) {
+      console.error('gagal mengatur autostart', err);
+    }
+    buildTrayMenu();
+    return;
+  }
   try {
     app.setLoginItemSettings({
       openAtLogin: on,
       openAsHidden: true,
       path: process.execPath,
-      args: [APP_ROOT]
+      args: app.isPackaged ? [] : [APP_ROOT]
     });
   } catch (err) {
     console.error('gagal mengatur autostart', err);
@@ -551,7 +578,26 @@ function createTray() {
 /* ---------------- lifecycle ---------------- */
 app.disableHardwareAcceleration();
 
+// satu instance saja: login + klik manual tidak menumpuk dua widget
+if (!SHOT && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win && !win.isDestroyed()) {
+      win.showInactive();
+      sendToBottom();
+    }
+  });
+}
+
 app.whenReady().then(() => {
+  const autoArg = (process.argv.find((a) => a.startsWith('--autostart=')) || '').split('=')[1];
+  if (autoArg) {
+    setAutostart(autoArg !== 'off');
+    console.log('autostart=' + (autostartEnabled() ? 'aktif' : 'nonaktif') + ' · ' + runEntry());
+    app.exit(0);
+    return;
+  }
   if (process.platform === 'darwin' && !SHOT) app.dock.hide();
   createWindow();
   if (!SHOT) createTray();
