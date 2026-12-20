@@ -45,8 +45,8 @@
   .clockcard::after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.4)}
   .clockcard .lbl{font-family:Silkscreen;font-size:11px;color:#8a6b22;letter-spacing:1px}
   .clockcard .time{font-family:'Press Start 2P';font-size:52px;line-height:1.2;letter-spacing:1px;color:var(--ink);text-shadow:4px 4px 0 rgba(255,255,255,.65)}
-  .clockcard .time .blink{animation:blink 1s steps(1,end) infinite}
-  @keyframes blink{50%{opacity:.15}}
+  .clockcard .time .blink{opacity:1}
+  .beat .clockcard .time .blink{opacity:.15}
   .clockcard .foot{display:flex;justify-content:space-between;align-items:flex-end}
   .clockcard .dow{font-family:Silkscreen;font-size:15px}
   .clockcard .date{font-size:17px;font-weight:500;color:#7a5c17;margin-top:2px}
@@ -145,8 +145,8 @@
   .shelf .plank{position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--lilac);border-top:4px solid var(--ink)}
   .shelf canvas{image-rendering:pixelated;position:relative;z-index:2;filter:drop-shadow(2px 3px 0 rgba(42,35,64,.2))}
   .shelf .label{font-family:Silkscreen;font-size:10px;color:var(--ink-soft);margin-bottom:8px;z-index:2}
-  .shelf .cat{position:absolute;right:150px;bottom:16px;z-index:2;animation:bob 2.6s ease-in-out infinite}
-  @keyframes bob{50%{transform:translateY(-6px)}}
+  .shelf .cat{position:absolute;right:150px;bottom:16px;z-index:2}
+  .beat .shelf .cat{transform:translateY(-6px)}
   .hint{position:absolute;right:230px;bottom:22px;font-family:Silkscreen;font-size:9px;color:var(--ink-soft);z-index:4}
   @media (prefers-reduced-motion: reduce){*{animation:none!important}}
 </style>

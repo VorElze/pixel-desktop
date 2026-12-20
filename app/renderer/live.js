@@ -80,6 +80,8 @@
       const text = d.getDate() + ' ' + MONTH[d.getMonth()] + ' ' + d.getFullYear();
       full.textContent = UPPER ? text.toUpperCase() : text;
     }
+    // kedip/pulse diskret 1 Hz: menggantikan CSS animation infinite yang memaksa repaint 60fps
+    document.documentElement.classList.toggle('beat', d.getSeconds() % 2 === 1);
   }
 
   /* ---------- to-do ---------- */

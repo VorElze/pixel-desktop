@@ -51,8 +51,8 @@
   .sysbar{display:flex;justify-content:space-between;align-items:center;font-family:Silkscreen;font-size:11px;letter-spacing:1.5px;color:var(--dim);border-bottom:2px solid var(--line);padding-bottom:10px}
   .sysbar b{color:var(--mint);font-weight:400}
   .sysbar .r{display:flex;gap:22px;align-items:center}
-  .sysbar .dot{width:8px;height:8px;background:var(--mint);border-radius:50%;box-shadow:0 0 10px var(--mint);display:inline-block;margin-right:8px;animation:pulse 1.8s infinite}
-  @keyframes pulse{50%{opacity:.2}}
+  .sysbar .dot{width:8px;height:8px;background:var(--mint);border-radius:50%;box-shadow:0 0 10px var(--mint);display:inline-block;margin-right:8px}
+  .beat .sysbar .dot{opacity:.2}
 
   .cols{flex:1;display:grid;grid-template-columns:520px 1fr 600px;gap:24px;min-height:0}
 
@@ -61,8 +61,8 @@
   .clockwrap::before{content:"";position:absolute;inset:0;background:radial-gradient(400px 220px at 50% 30%,rgba(110,243,197,.10),transparent 70%)}
   .clockwrap .lbl{font-family:Silkscreen;font-size:11px;color:var(--dim);letter-spacing:2px}
   .bigtime{font-family:'Press Start 2P';font-size:66px;color:var(--mint);line-height:1.15;margin:18px 0 6px;text-shadow:0 0 26px rgba(110,243,197,.45),0 0 4px rgba(110,243,197,.8);letter-spacing:0}
-  .bigtime .blink{animation:blink 1s steps(1,end) infinite}
-  @keyframes blink{50%{opacity:.1}}
+  .bigtime .blink{opacity:1}
+  .beat .bigtime .blink{opacity:.1}
   .bigsec{font-family:Silkscreen;font-size:13px;color:var(--mag);letter-spacing:2px}
   .dline{margin-top:26px;padding-top:18px;border-top:2px dashed var(--line);display:flex;justify-content:space-between;align-items:flex-end}
   .dline .day{font-family:Silkscreen;font-size:17px;color:var(--text)}

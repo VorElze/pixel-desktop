@@ -40,8 +40,8 @@
   .clockchip{display:flex;align-items:center;gap:16px;background:var(--ink);border-color:var(--ink);box-shadow:7px 7px 0 rgba(251,242,220,.85)}
   .clockchip .time{font-family:'Press Start 2P',cursive;font-size:34px;color:var(--gold);letter-spacing:2px}
   .clockchip .secs{font-family:Silkscreen;font-size:14px;color:#e9d9b4;padding-top:8px}
-  .blink{animation:blink 1s steps(1,end) infinite}
-  @keyframes blink{50%{opacity:.15}}
+  .blink{opacity:1}
+  .beat .blink{opacity:.15}
 
   /* ---------- layout ---------- */
   .grid{flex:1;display:grid;grid-template-columns:640px 1fr;gap:30px;min-height:0}
@@ -121,8 +121,8 @@
   .monitor .mhead{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:3px solid #100c06;background:#3a2c19}
   .monitor .mhead h2{font-family:Silkscreen;font-size:16px;color:var(--gold);letter-spacing:1px;display:flex;gap:10px;align-items:center}
   .monitor .live{font-family:Silkscreen;font-size:10px;color:var(--lime);display:flex;align-items:center;gap:7px}
-  .monitor .live i{width:9px;height:9px;background:var(--lime);display:block;border-radius:50%;animation:pulse 1.6s infinite}
-  @keyframes pulse{50%{opacity:.25}}
+  .monitor .live i{width:9px;height:9px;background:var(--lime);display:block;border-radius:50%}
+  .beat .monitor .live i{opacity:.25}
   .gauges{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;padding:18px}
   .g{display:flex;flex-direction:column;gap:7px}
   .g .gl{display:flex;justify-content:space-between;align-items:baseline;font-family:Silkscreen;font-size:11px;letter-spacing:.4px;color:#d9c9a6}
@@ -178,8 +178,8 @@
   .addbar button:hover{background:#a8452f}
 
   /* decorative cat */
-  .cat{position:absolute;right:186px;bottom:2px;z-index:2;animation:bob 2.4s ease-in-out infinite}
-  @keyframes bob{50%{transform:translateY(-5px)}}
+  .cat{position:absolute;right:186px;bottom:2px;z-index:2}
+  .beat .cat{transform:translateY(-5px)}
   .hint{position:absolute;left:60px;bottom:14px;font-family:Silkscreen;font-size:10px;color:rgba(51,36,15,.45)}
   @media (prefers-reduced-motion: reduce){*{animation:none!important}}
 </style>

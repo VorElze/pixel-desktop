@@ -599,7 +599,7 @@ function createTray() {
 }
 
 /* ---------------- lifecycle ---------------- */
-app.disableHardwareAcceleration();
+// akselerasi hardware dibiarkan aktif supaya widget memakai GPU, bukan SwiftShader (software)
 
 // satu instance saja: login + klik manual tidak menumpuk dua widget
 if (!SHOT && !app.requestSingleInstanceLock()) {
